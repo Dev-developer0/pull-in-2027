@@ -1,238 +1,107 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jarvis – air hologram</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pull in 2027</title>
+<meta name="claude:search" content="An interactive Happy New Year greeting. Visitors drag to roll 2026 into 2027, and type their name to print a white boarding-pass style wish ticket.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
 <style>
-  :root{--ink:#03101a;--cyan:#5fe3ff;--amber:#ffb347;--mist:#d9f6ff}
-  *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:var(--ink);color:var(--mist);font-family:"Chakra Petch",system-ui,sans-serif;overflow:hidden}
-  canvas{position:fixed;inset:0;width:100%;height:100%}
-  video{display:none}
-  #hud{position:fixed;left:20px;bottom:18px;font-size:14px;line-height:1.6;pointer-events:none;text-shadow:0 0 8px rgba(95,227,255,.7)}
-  #hud b{color:var(--cyan);font-weight:600}
-  #status{color:var(--amber)}
-  #start{position:fixed;inset:0;display:grid;place-content:center;gap:18px;text-align:center;background:radial-gradient(circle at 50% 40%,#0a2a3d,var(--ink) 70%)}
-  #start h1{margin:0;font-weight:600;font-size:clamp(28px,6vw,56px);letter-spacing:.04em;color:var(--cyan);text-shadow:0 0 24px rgba(95,227,255,.6)}
-  #start p{margin:0;max-width:46ch;opacity:.8}
-  button{font:inherit;font-size:18px;color:var(--ink);background:var(--cyan);border:0;padding:14px 30px;cursor:pointer;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);box-shadow:0 0 30px var(--cyan)}
-  button:focus-visible{outline:2px solid var(--amber);outline-offset:4px}
-  #err{color:var(--amber);min-height:1.4em}
+:root{--bg:#2b2bea;--ink:#fff;--pop:#d9ff3f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.5 "Bricolage Grotesque",system-ui,sans-serif;text-align:center;overflow-x:hidden;transition:background .6s,color .6s}
+body.new{--bg:#d9ff3f;--ink:#160b3a;--pop:#160b3a}
+main{max-width:36rem;margin:auto;padding:2rem 1rem}
+.year{display:flex;justify-content:center;font-weight:800;font-size:min(30vw,11rem);line-height:1;height:1em;overflow:hidden;cursor:grab;touch-action:none;user-select:none;margin:6vh 0 1rem}
+.year span{display:block;width:.62em;height:1em}
+#roll span{color:var(--pop)}
+h1{font-size:clamp(2rem,9vw,3.5rem);line-height:1.05;margin:.5em 0}
+input,button{font:inherit;padding:.75rem 1.2rem;border:3px solid var(--ink);border-radius:8px;margin:.3rem;max-width:100%}
+input{background:#fff;color:#160b3a}
+button{background:var(--ink);color:var(--bg);font-weight:800;cursor:pointer}
+:focus-visible{outline:4px solid var(--pop);outline-offset:3px}
+.after,#ticket{display:none}.new .after{display:block}.new .before{display:none}
+#ticket{display:none}
+#ticket{background:#fff;color:#111;text-align:left;margin:1.5rem 0;border-radius:14px;filter:drop-shadow(0 12px 14px #0004)}
+.top{padding:1.2rem 1.4rem}
+.row{display:flex;justify-content:space-between;gap:.5rem;font-weight:800}
+.route{font-size:2.4rem;align-items:center;margin:.4rem 0}
+small{display:block;color:#666;font-weight:500}
+.cut{border-top:3px dashed #bbb;position:relative}
+.cut:before,.cut:after{content:"";position:absolute;top:-13px;width:24px;height:24px;border-radius:50%;background:var(--bg)}
+.cut:before{left:-12px}.cut:after{right:-12px}
+.bars{height:52px;margin:1rem 1.4rem 0;background:repeating-linear-gradient(90deg,#111 0 3px,#fff 3px 5px,#111 5px 6px,#fff 6px 10px,#111 10px 14px,#fff 14px 17px)}
+#no{text-align:center;padding:.3rem 0 .9rem;letter-spacing:.3em}
+.gift{text-align:center;font-weight:800;padding:0 1rem 1.2rem}
+#flight{position:fixed;left:0;top:calc(env(safe-area-inset-top,0px) + 1rem);display:none;align-items:center;white-space:nowrap;pointer-events:none;z-index:5;transform:translateX(-100%);animation:fly 9s linear infinite}
+#flight .in{display:flex;align-items:center;animation:bob 1.5s ease-in-out infinite alternate}
+#flight b{background:#fff;color:#160b3a;padding:.4rem .8rem;border:3px solid #ff4fa3;border-radius:4px}
+#flight u{width:2.5rem;border-top:3px dashed #160b3a}
+#flight svg{width:5rem;filter:drop-shadow(0 3px 3px #0005)}
+@keyframes fly{to{transform:translateX(100vw)}}
+@keyframes bob{from{transform:translateY(-6px)}to{transform:translateY(6px) rotate(1.5deg)}}
+body:has(#back:not([hidden])) main{padding-top:5rem}
+body:has(#back:not([hidden])) #flight{display:flex}
+@media(prefers-reduced-motion:reduce){#flight{display:none!important}}
 </style>
 </head>
 <body>
-<canvas id="cv"></canvas>
-<video id="vid" playsinline muted></video>
-<div id="hud" hidden>
-
-
-
-  
-  <div id="status">Show your hand</div>
-  <div><b>Pinch</b> the hologram to move it · <b>Two hands pinching</b> to resize and roll</div>
-  <div><b>Point</b> with one finger to draw · hold a <b>fist</b> to clear · <b>open palm</b> swipe to spin</div>
+<div id="flight" aria-hidden="true"><div class="in"><b>Happy New Year 2027!</b><u></u><svg viewBox="0 0 100 60"><path fill="#ff4fa3" d="M8 8h12l14 18H14z"/><rect x="10" y="24" width="84" height="17" rx="8.5" fill="#fff"/><path fill="#ff4fa3" d="M42 34h22L40 58H30z"/><path stroke="#2b2bea" stroke-width="5" stroke-dasharray="5 5" d="M42 30h34"/></svg></div></div>
+<main>
+<p>Someone has a surprise for you</p>
+<div class="year" id="year" aria-label="Year"><span>2</span><span>0</span><span>2</span><div id="roll"><span>6</span><span>7</span></div></div>
+<div class="before">
+<h1>The new year is stuck. Pull it in.</h1>
+<p>Drag the numbers upward.</p>
+<button id="pull">Or tap to pull</button>
 </div>
-<div id="start">
-  <h1>Jarvis, hologram online</h1>
-  <p>Allow camera access, then stand back so your hands are visible. Everything runs in your browser; no video leaves your computer.</p>
-  <button id="go">Start camera</button>
-  <div id="err" role="status"></div>
+<div class="after">
+<h1>Happy New Year!</h1>
+<div id="form">
+<p>Type your name to print your ticket to 2027.</p>
+<input id="name" maxlength="24" placeholder="Your name" aria-label="Your name">
+<button id="get">Print my ticket</button>
+<p id="msg" aria-live="polite"></p>
 </div>
-
-<script type="module">
-import { HandLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
-
-const $ = id => document.getElementById(id);
-const cv = $("cv"), ctx = cv.getContext("2d"), vid = $("vid");
-let W, H, landmarker, running = false;
-const CYAN = "#5fe3ff", AMBER = "#ffb347";
-
-function resize(){ const d = devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W*d; cv.height = H*d; ctx.setTransform(d,0,0,d,0,0); }
-addEventListener("resize", resize); resize();
-
-/* ---------- hologram geometry ---------- */
-const phi = (1+Math.sqrt(5))/2;
-let V = [];
-for (const a of [-1,1]) for (const b of [-phi,phi]) { V.push([0,a,b],[a,b,0],[b,0,a]); }
-V = V.map(v => { const l = Math.hypot(...v); return v.map(c => c/l); });
-const E = [];
-for (let i=0;i<V.length;i++) for (let j=i+1;j<V.length;j++)
-  if (Math.hypot(V[i][0]-V[j][0],V[i][1]-V[j][1],V[i][2]-V[j][2]) < 1.06) E.push([i,j]);
-
-const obj = { x: innerWidth*0.5, y: innerHeight*0.5, r: 130, rx: .4, ry: 0, rz: 0, spin: 0.006, grab: null, off: [0,0] };
-
-function rot(p){
-  let [x,y,z] = p;
-  let c = Math.cos(obj.rx), s = Math.sin(obj.rx); [y,z] = [y*c - z*s, y*s + z*c];
-  c = Math.cos(obj.ry); s = Math.sin(obj.ry); [x,z] = [x*c + z*s, -x*s + z*c];
-  c = Math.cos(obj.rz); s = Math.sin(obj.rz); [x,y] = [x*c - y*s, x*s + y*c];
-  return [x,y,z];
-}
-const proj = p => { const [x,y,z] = rot(p); const f = 1/(1 - z*0.25); return [obj.x + x*obj.r*f, obj.y + y*obj.r*f, z]; };
-
-function drawObject(t){
-  ctx.save();
-  ctx.lineCap = "round";
-  ctx.shadowColor = CYAN; ctx.shadowBlur = 14;
-  // rings
-  const rings = [[0,0],[Math.PI/2,0],[0,Math.PI/2]];
-  rings.forEach((rg,k) => {
-    ctx.beginPath();
-    for (let a=0;a<=64;a++){
-      const th = a/64*Math.PI*2, R = 1.45;
-      let p = [Math.cos(th)*R, Math.sin(th)*R, 0];
-      if (k===1) p = [p[0],0,p[1]]; if (k===2) p = [0,p[0],p[1]];
-      const q = proj(p); a ? ctx.lineTo(q[0],q[1]) : ctx.moveTo(q[0],q[1]);
-    }
-    ctx.strokeStyle = "rgba(255,179,71,.55)"; ctx.lineWidth = 1.4; ctx.stroke();
-  });
-  // wireframe
-  ctx.strokeStyle = CYAN; ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  const P = V.map(proj);
-  for (const [i,j] of E){ ctx.moveTo(P[i][0],P[i][1]); ctx.lineTo(P[j][0],P[j][1]); }
-  ctx.stroke();
-  ctx.fillStyle = "#e9fbff";
-  for (const p of P){ ctx.beginPath(); ctx.arc(p[0],p[1],2.4+p[2]*1.2,0,7); ctx.fill(); }
-  // core
-  const g = ctx.createRadialGradient(obj.x,obj.y,0,obj.x,obj.y,obj.r*.5);
-  const pulse = .55 + .15*Math.sin(t/300);
-  g.addColorStop(0,`rgba(255,255,255,${pulse})`); g.addColorStop(.4,"rgba(95,227,255,.35)"); g.addColorStop(1,"rgba(95,227,255,0)");
-  ctx.shadowBlur = 0; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(obj.x,obj.y,obj.r*.5,0,7); ctx.fill();
-  ctx.restore();
-}
-
-/* ---------- hand analysis ---------- */
-const D = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
-function analyse(lm, vw, vh){
-  const s = Math.max(W/vw, H/vh), dw = vw*s, dh = vh*s, dx = (W-dw)/2, dy = (H-dh)/2;
-  const pts = lm.map(p => ({ x: W - (dx + p.x*dw), y: dy + p.y*dh }));
-  const size = D(pts[0], pts[9]);
-  const ext = [[8,6],[12,10],[16,14],[20,18]].map(([t,p]) => D(pts[t],pts[0]) > D(pts[p],pts[0])*1.08);
-  const pinchD = D(pts[4], pts[8]);
-  const pinch = pinchD < size*0.32;
-  const pt = { x:(pts[4].x+pts[8].x)/2, y:(pts[4].y+pts[8].y)/2 };
-  const n = ext.filter(Boolean).length;
-  let g = "open";
-  if (pinch) g = "pinch";
-  else if (n === 0) g = "fist";
-  else if (ext[0] && n === 1) g = "point";
-  else if (n < 4) g = "other";
-  return { pts, size, pinch, pt, g, palm: pts[9] };
-}
-
-function drawHand(h){
-  ctx.save(); ctx.shadowColor = CYAN; ctx.shadowBlur = 10;
-  ctx.strokeStyle = "rgba(95,227,255,.75)"; ctx.lineWidth = 1.4;
-  const C = [[0,1,2,3,4],[0,5,6,7,8],[9,10,11,12],[13,14,15,16],[0,17,18,19,20],[5,9,13,17]];
-  for (const c of C){ ctx.beginPath(); c.forEach((i,k) => k ? ctx.lineTo(h.pts[i].x,h.pts[i].y) : ctx.moveTo(h.pts[i].x,h.pts[i].y)); ctx.stroke(); }
-  ctx.fillStyle = "#e9fbff";
-  h.pts.forEach((p,i) => { ctx.beginPath(); ctx.arc(p.x,p.y,i%4===0?4:2.2,0,7); ctx.fill(); });
-  if (h.pinch){ ctx.strokeStyle = AMBER; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(h.pt.x,h.pt.y,18,0,7); ctx.stroke(); }
-  ctx.restore();
-}
-
-/* ---------- air drawing ---------- */
-const strokes = []; let cur = null, fistSince = 0, tip = null, lastPalmX = null;
-function drawStrokes(now){
-  ctx.save(); ctx.lineCap = ctx.lineJoin = "round"; ctx.shadowColor = AMBER; ctx.shadowBlur = 12;
-  for (const s of strokes){
-    for (let i=1;i<s.length;i++){
-      const age = (now - s[i].t)/1000, a = Math.max(0, 1 - age/12);
-      if (!a) continue;
-      ctx.strokeStyle = `rgba(255,179,71,${a})`; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(s[i-1].x,s[i-1].y); ctx.lineTo(s[i].x,s[i].y); ctx.stroke();
-    }
-  }
-  ctx.restore();
-}
-
-/* ---------- main loop ---------- */
-const status = $("status");
-let lastVT = -1, hands = [];
-
-function frame(now){
-  if (!running) return;
-  requestAnimationFrame(frame);
-  if (vid.readyState >= 2 && vid.currentTime !== lastVT){
-    lastVT = vid.currentTime;
-    const res = landmarker.detectForVideo(vid, now);
-    hands = res.landmarks.map(l => analyse(l, vid.videoWidth, vid.videoHeight));
-  }
-  // camera feed, mirrored, dimmed and tinted
-  const vw = vid.videoWidth || 16, vh = vid.videoHeight || 9, s = Math.max(W/vw, H/vh);
-  ctx.save(); ctx.translate(W,0); ctx.scale(-1,1);
-  ctx.drawImage(vid, (W-vw*s)/2, (H-vh*s)/2, vw*s, vh*s); ctx.restore();
-  ctx.fillStyle = "rgba(3,16,26,.62)"; ctx.fillRect(0,0,W,H);
-
-  // gestures
-  const pinchers = hands.filter(h => h.pinch);
-  let msg = hands.length ? "Tracking " + hands.length + (hands.length>1?" hands":" hand") : "Show your hand";
-
-  if (pinchers.length >= 2){
-    const [a,b] = pinchers, d = D(a.pt,b.pt);
-    obj.x += ((a.pt.x+b.pt.x)/2 - obj.x)*.4; obj.y += ((a.pt.y+b.pt.y)/2 - obj.y)*.4;
-    obj.r += (Math.max(40, d/2) - obj.r)*.35;
-    const ang = Math.atan2(b.pt.y-a.pt.y, b.pt.x-a.pt.x);
-    obj.rz += ((ang) - obj.rz)*.15;
-    obj.grab = null; msg = "Resizing and rolling";
-  } else if (pinchers.length === 1){
-    const h = pinchers[0];
-    if (obj.grab === null && D(h.pt,obj) < obj.r*1.5) obj.grab = [obj.x - h.pt.x, obj.y - h.pt.y];
-    if (obj.grab){ obj.x += (h.pt.x + obj.grab[0] - obj.x)*.5; obj.y += (h.pt.y + obj.grab[1] - obj.y)*.5; msg = "Holding the hologram"; }
-    else msg = "Pinch closer to the hologram";
-  } else obj.grab = null;
-
-  // spin from open palm swipe
-  const open = hands.find(h => h.g === "open");
-  if (open){
-    if (lastPalmX !== null) obj.spin += (open.palm.x - lastPalmX)*0.0009;
-    lastPalmX = open.palm.x; msg = "Open palm: swipe to spin";
-  } else lastPalmX = null;
-  obj.spin = Math.max(-.3, Math.min(.3, obj.spin)) * 0.985 + 0.0001;
-  obj.ry += obj.spin + 0.004;
-
-  // draw / clear
-  const pointer = hands.find(h => h.g === "point");
-  if (pointer){
-    const p = pointer.pts[8];
-    tip = tip ? { x: tip.x + (p.x-tip.x)*.5, y: tip.y + (p.y-tip.y)*.5 } : { x:p.x, y:p.y };
-    if (!cur){ cur = []; strokes.push(cur); }
-    const last = cur[cur.length-1];
-    if (!last || Math.hypot(last.x-tip.x,last.y-tip.y) > 3) cur.push({ x:tip.x, y:tip.y, t:now });
-    msg = "Drawing";
-  } else { cur = null; tip = null; }
-  if (hands.some(h => h.g === "fist")){
-    if (!fistSince) fistSince = now;
-    if (now - fistSince > 700){ strokes.length = 0; fistSince = 0; msg = "Cleared"; } else msg = "Hold to clear";
-  } else fistSince = 0;
-  while (strokes.length && strokes[0].length && now - strokes[0][strokes[0].length-1].t > 12000 && strokes[0] !== cur) strokes.shift();
-
-  drawStrokes(now);
-  drawObject(now);
-  hands.forEach(drawHand);
-  status.textContent = msg;
-}
-
-/* ---------- start ---------- */
-$("go").onclick = async () => {
-  const err = $("err"); err.textContent = "Loading hand tracking…";
-  try {
-    const fs = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-    landmarker = await HandLandmarker.createFromOptions(fs, {
-      baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task", delegate: "GPU" },
-      runningMode: "VIDEO", numHands: 2
-    });
-    err.textContent = "Waiting for camera…";
-    vid.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720, facingMode: "user" } });
-    await vid.play();
-    $("start").hidden = true; $("hud").hidden = false; running = true; requestAnimationFrame(frame);
-  } catch (e) {
-    err.textContent = "Couldn't start: " + (e.message || e) + ". Allow camera access, and open this file in Chrome or Edge with an internet connection.";
-  }
+<div id="ticket">
+<div class="top">
+<div class="row"><span>New Year Express</span><span>One way</span></div>
+<div class="row route"><span>2026</span><span>✈︎</span><span>2027</span></div>
+<div class="row"><span><small>Passenger</small><span id="who"></span></span><span><small>Departs</small>31 Dec, midnight</span></div>
+<p><small>In your luggage</small><b id="wish"></b></p>
+</div>
+<div class="cut"></div>
+<div class="bars"></div>
+<div id="no"></div>
+<div class="gift">A New Year gift for you, from Dev 😊</div>
+</div>
+<button id="back" hidden>Back</button>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),roll=$('roll'),y=$('year');
+let start=null,p=0,done=false;
+function set(v,smooth){p=v;roll.style.transition=smooth?'transform .5s cubic-bezier(.3,1.6,.5,1)':'none';roll.style.transform=`translateY(${-v}em)`}
+function finish(){if(done)return;done=true;set(1,true);document.body.classList.add('new');navigator.vibrate?.(80)}
+y.onpointerdown=e=>{if(!done){start=e.clientY;y.setPointerCapture(e.pointerId)}};
+y.onpointermove=e=>{if(start!==null&&!done)set(Math.min(1,Math.max(0,(start-e.clientY)/y.offsetHeight)))};
+y.onpointerup=y.onpointercancel=()=>{start=null;if(!done){p>.5?finish():set(0,true)}};
+$('pull').onclick=finish;
+const wishes=['A big “yes” you’ve been waiting for','A trip you’ll talk about for years','Good health and louder laughter','A win that makes your family proud','New friends who feel like old ones','Calm mornings and happy surprises'];
+$('back').onclick=()=>{$('ticket').style.display='none';$('back').hidden=true;$('form').hidden=false;$('name').value='';$('name').focus()};
+// Paste your Formspree form address between the quotes
+const SEND_TO='https://formspree.io/f/xdezjdqg';
+if(SEND_TO)$('form').insertAdjacentHTML('beforeend','<p>Dev will see the name you type.</p>');
+$('get').onclick=()=>{
+  const n=$('name').value.trim();
+  if(!n){$('msg').textContent='Type your name first.';return}
+  let h=0;for(const c of n.toLowerCase())h=(h*31+c.codePointAt(0))>>>0;
+  $('msg').textContent='';$('who').textContent=n;$('wish').textContent=wishes[h%wishes.length];
+  $('no').textContent='2027-'+String(h%100000).padStart(5,'0');
+  const t=$('ticket');t.style.display='none';t.offsetHeight;t.style.display='block';
+  $('form').hidden=true;
+  if(SEND_TO)fetch(SEND_TO,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({name:n})}).catch(()=>{});
 };
 </script>
 </body>
